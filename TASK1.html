@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Random Story Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6e45e2, #88d3ce);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 800px;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #6e45e2;
+            margin-bottom: 20px;
+            font-size: 2.8rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .description {
+            color: #555;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .story-box {
+            background: linear-gradient(to right, #f5f7fa, #c3cfe2);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+            text-align: left;
+        }
+        
+        .story-title {
+            font-size: 1.5rem;
+            color: #6e45e2;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .story-text {
+            font-size: 1.2rem;
+            color: #333;
+            line-height: 1.8;
+            margin-bottom: 15px;
+            transition: all 0.5s ease;
+        }
+        
+        .moral-text {
+            font-style: italic;
+            color: #6e45e2;
+            font-weight: 600;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 2px dashed #aaa;
+            transition: all 0.5s ease;
+            text-align: center;
+            font-size: 1.3rem;
+        }
+        
+        .generate-btn {
+            background: linear-gradient(to right, #6e45e2, #88d3ce);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            padding: 18px 50px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(110, 69, 226, 0.4);
+            margin-top: 10px;
+        }
+        
+        .generate-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(110, 69, 226, 0.6);
+        }
+        
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+        
+        .animation-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 1.5s ease forwards;
+        }
+        
+        .emoji {
+            font-size: 1.8rem;
+            display: inline-block;
+            animation: bounce 2s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .footer {
+            margin-top: 30px;
+            color: #777;
+            font-size: 0.9rem;
+        }
+        
+        .story-content {
+            width: 100%;
+            padding: 0 10px;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(110, 69, 226, 0.3);
+            border-radius: 50%;
+            border-top-color: #6e45e2;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Random Story Generator <span class="emoji">📖</span></h1>
+        <p class="description">Click the button to generate a fun, random story with a moral at the end! Each story is approximately 10 lines long.</p>
+        
+        <div class="story-box">
+            <div class="animation-container"></div>
+            <div class="story-content">
+                <p id="story-title" class="story-title">Your Story Awaits...</p>
+                <div id="story-text">
+                    <p class="story-text">Your imaginative story will appear here. Get ready for an adventure!</p>
+                </div>
+                <p id="moral-text" class="moral-text"></p>
+            </div>
+        </div>
+        
+        <button id="generate-btn" class="generate-btn">Generate Story <span class="emoji">✨</span></button>
+        
+        <p class="footer">Internship Week 1 Task - EntroGroup & Company</p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const storyTitle = document.getElementById('story-title');
+            const storyText = document.getElementById('story-text');
+            const moralText = document.getElementById('moral-text');
+            const generateBtn = document.getElementById('generate-btn');
+            const animationContainer = document.querySelector('.animation-container');
+            
+            // Arrays with story elements
+            const characters = [
+                "a brave knight", "a curious wizard", "a mischievous fairy", "a talking cat", 
+                "a space pirate", "a time traveler", "a young dragon", "a magical robot",
+                "a lonely ghost", "a singing mermaid", "a clever fox", "a sleepy owl",
+                "an adventurous archaeologist", "a star navigator", "a dream weaver", "a chocolate sculptor"
+            ];
+            
+            const settings = [
+                "in a enchanted forest", "on a floating island", "in a bustling futuristic city", 
+                "at the edge of the universe", "in a hidden underwater kingdom", "on a cloud castle",
+                "in a mystical library", "at the top of a mountain made of candy", "in a dream world",
+                "inside a giant hourglass", "on a rainbow bridge", "in a village of talking animals",
+                "in a kingdom of eternal twilight", "within a giant's pocket watch", "on a bookshelf of living stories"
+            ];
+            
+            const actions = [
+                "discovered a magical portal", "found a mysterious map", "solved an ancient riddle",
+                "baked cookies with moonlight", "organized a starlight festival", "tamed a wild thunderstorm",
+                "learned to speak with shadows", "built a castle from memories", "caught a falling star",
+                "planted a garden of dreams", "rewrote the laws of physics", "started a revolution with kindness",
+                "befriended a lonely constellation", "rediscovered a forgotten color", "composed a symphony of silence"
+            ];
+            
+            const storyTitles = [
+                "The Adventure of a Lifetime", "A Most Unexpected Journey", "The Secret Nobody Knew",
+                "Where Magic Meets Reality", "Beyond the Horizon of Dreams", "A Tale of Courage and Wonder",
+                "The Day Everything Changed", "An Encounter with the Extraordinary", "The Mystery Unfolds",
+                "A Story That Will Be Told Forever"
+            ];
+            
+            const storyParts = {
+                beginnings: [
+                    "Once upon a time, in a land not so far away, ",
+                    "Long ago, when magic still whispered through the air, ",
+                    "In a world where the extraordinary was just ordinary, ",
+                    "On a day that started like any other but would become unforgettable, ",
+                    "When the stars aligned in a most peculiar pattern, "
+                ],
+                middles: [
+                    "As the sun rose, they realized that something was different about today. ",
+                    "Little did they know that this discovery would change everything. ",
+                    "With courage in their heart, they decided to explore further. ",
+                    "Suddenly, a mysterious figure appeared from the shadows. ",
+                    "They soon found themselves facing a challenge they never expected. ",
+                    "As they ventured deeper, the world around them began to transform. ",
+                    "Unexpectedly, they stumbled upon a secret that had been hidden for centuries. ",
+                    "The air crackled with magic as they made their way forward. ",
+                    "Just when they thought they understood, a new mystery revealed itself. ",
+                    "Time seemed to stand still as they contemplated their next move. "
+                ],
+                endings: [
+                    "And so, they returned home forever changed by their experience.",
+                    "From that day forward, the world was just a little bit brighter.",
+                    "Their adventure became legend, inspiring generations to come.",
+                    "As the chapter closed, a new one began, full of possibilities.",
+                    "They had discovered that the greatest magic was within themselves all along."
+                ]
+            };
+            
+            const morals = [
+                "Moral: Even the smallest act of kindness can change the world.",
+                "Moral: True magic lies within your heart, waiting to be discovered.",
+                "Moral: The greatest adventures begin with a single step into the unknown.",
+                "Moral: Sometimes you need to get lost to find your true self.",
+                "Moral: Your differences are what make you uniquely special.",
+                "Moral: The real treasure is the friends we make along the way.",
+                "Moral: Every ending is just a new beginning in disguise.",
+                "Moral: Courage is not the absence of fear, but acting in spite of it.",
+                "Moral: The world becomes more beautiful when you learn to see it differently.",
+                "Moral: Sometimes the answer is right in front of you, if you just look."
+            ];
+            
+            // Function to get random element from array
+            function getRandomElement(array) {
+                return array[Math.floor(Math.random() * array.length)];
+            }
+            
+            // Function to create animated elements
+            function createAnimation() {
+                animationContainer.innerHTML = '';
+                
+                const emojis = ['✨', '🌟', '⭐', '🔮', '🎩', '🦄', '🌈', '🌠', '📖', '🧙', '🐉', '🧚'];
+                
+                for (let i = 0; i < 15; i++) {
+                    const emoji = document.createElement('div');
+                    emoji.classList.add('emoji');
+                    emoji.textContent = getRandomElement(emojis);
+                    emoji.style.position = 'absolute';
+                    emoji.style.left = Math.random() * 100 + '%';
+                    emoji.style.top = Math.random() * 100 + '%';
+                    emoji.style.opacity = '0';
+                    emoji.style.fontSize = (Math.random() * 1.5 + 1) + 'rem';
+                    
+                    // Random animation
+                    const animationDuration = Math.random() * 2 + 1 + 's';
+                    const animationDelay = Math.random() * 0.5 + 's';
+                    
+                    emoji.style.animation = `
+                        fadeIn ${animationDuration} ease-out ${animationDelay} forwards,
+                        bounce ${Math.random() * 2 + 2}s ease-in-out ${animationDelay} infinite
+                    `;
+                    
+                    animationContainer.appendChild(emoji);
+                }
+            }
+            
+            // Generate story function
+            function generateStory() {
+                // Show loading state
+                generateBtn.innerHTML = 'Generating <span class="loading"></span>';
+                generateBtn.disabled = true;
+                
+                // Remove previous animations
+                storyTitle.classList.remove('fade-in');
+                moralText.classList.remove('fade-in');
+                
+                // Create new story after a short delay for effect
+                setTimeout(() => {
+                    const character = getRandomElement(characters);
+                    const setting = getRandomElement(settings);
+                    const action = getRandomElement(actions);
+                    const title = getRandomElement(storyTitles);
+                    
+                    // Build a longer story with multiple paragraphs
+                    let storyHTML = '';
+                    
+                    // Add beginning
+                    storyHTML += `<p class="story-text fade-in">${getRandomElement(storyParts.beginnings)}${character} ${setting} ${action}.</p>`;
+                    
+                    // Add 8-10 middle parts
+                    const middlePartsCount = 8 + Math.floor(Math.random() * 3);
+                    for (let i = 0; i < middlePartsCount; i++) {
+                        storyHTML += `<p class="story-text fade-in">${getRandomElement(storyParts.middles)}</p>`;
+                    }
+                    
+                    // Add ending
+                    storyHTML += `<p class="story-text fade-in">${getRandomElement(storyParts.endings)}</p>`;
+                    
+                    const moral = getRandomElement(morals);
+                    
+                    // Update text with animation
+                    storyTitle.textContent = title;
+                    storyText.innerHTML = storyHTML;
+                    moralText.textContent = moral;
+                    
+                    storyTitle.classList.add('fade-in');
+                    moralText.classList.add('fade-in');
+                    
+                    // Create animation
+                    createAnimation();
+                    
+                    // Reset button
+                    generateBtn.innerHTML = 'Generate Story <span class="emoji">✨</span>';
+                    generateBtn.disabled = false;
+                }, 1500);
+            }
+            
+            // Event listener for button
+            generateBtn.addEventListener('click', generateStory);
+            
+            // Generate initial story on page load
+            generateStory();
+        });
+    </script>
+</body>
+</html>
